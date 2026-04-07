@@ -18,7 +18,6 @@ psql -p "$PRIMARY_PORT" -U "$PRIMARY_DB_SUPERUSER" -d postgres -At -F '|' \
 
 rsync -a --delete "$PRIMARY_BACKUP_DIR/" "$STANDBY_SSH_USER@$STANDBY_HOST:$STANDBY_BACKUP_DIR/"
 
-# Validate that every DB placed in non-default tablespace exists in corresponding tablespace tar.
 MISSING_FILE="$PRIMARY_BACKUP_DIR/.missing_tablespace_dirs"
 rm -f "$MISSING_FILE"
 

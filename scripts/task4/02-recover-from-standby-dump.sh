@@ -1,18 +1,26 @@
-#!/bin/sh
 set -eu
 
 . ./env.sh
 
-DATE_TAG=$(date +%Y%m%d_%H%M%S)
-DUMP_FILE="$STANDBY_DUMP_DIR/${TARGET_DB}_$DATE_TAG.dump"
-LOCAL_DUMP="$PRIMARY_DUMP_DIR/${TARGET_DB}_$DATE_TAG.dump"
+MARKER_FILE="$PRIMARY_DUMP_DIR/${TARGET_DB}_latest_pre_drop_dump.txt"
 
 mkdir -p "$PRIMARY_DUMP_DIR"
-ssh "$STANDBY_SSH_USER@$STANDBY_HOST" "mkdir -p '$STANDBY_DUMP_DIR'"
 
-ssh "$STANDBY_SSH_USER@$STANDBY_HOST" \
-  "pg_dump -h 127.0.0.1 -p '$STANDBY_PORT' -U '$STANDBY_DB_SUPERUSER' -d '$TARGET_DB' -F c -f '$DUMP_FILE'"
+if [ ! -f "$MARKER_FILE" ]; then
+  echo "Pre-drop dump marker not found: $MARKER_FILE"
+  echo "Run scripts/task4/01-simulate-logical-error.sh first."
+  exit 1
+fi
 
+DUMP_FILE=$(cat "$MARKER_FILE")
+if [ -z "$DUMP_FILE" ]; then
+  echo "Pre-drop dump marker is empty: $MARKER_FILE"
+  exit 1
+fi
+
+ssh "$STANDBY_SSH_USER@$STANDBY_HOST" "test -f '$DUMP_FILE'"
+
+LOCAL_DUMP="$PRIMARY_DUMP_DIR/$(basename "$DUMP_FILE")"
 scp "$STANDBY_SSH_USER@$STANDBY_HOST:$DUMP_FILE" "$LOCAL_DUMP"
 
 pg_restore \
