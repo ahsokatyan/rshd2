@@ -3,14 +3,11 @@ set -eu
 
 . ./env.sh
 
-# Verify backup exists on standby
 ssh "$STANDBY_SSH_USER@$STANDBY_HOST" "test -f '$STANDBY_BACKUP_DIR/base.tar.gz'"
 ssh "$STANDBY_SSH_USER@$STANDBY_HOST" "test -f '$STANDBY_BACKUP_DIR/pg_wal.tar.gz'"
 
-# WAL directory to create on the standby node
 STANDBY_WALDIR_REMOTE="${STANDBY_HOME}/pg_wal_rshd2"
 
-# Perform full restore directly on the standby node
 ssh "$STANDBY_SSH_USER@$STANDBY_HOST" "bash -s" << EOF
 set -eu
 
