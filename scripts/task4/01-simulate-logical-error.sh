@@ -1,3 +1,4 @@
+#!/bin/sh
 set -eu
 
 . ./env.sh
@@ -52,11 +53,10 @@ BEGIN
 END $$;
 SQL
 
-LOCAL_DUMP_TMP="$PRIMARY_DUMP_DIR/${TARGET_DB}_pre_drop_$DATE_TAG.dump"
-pg_dump -p "$PRIMARY_PORT" -U "$PRIMARY_DB_SUPERUSER" -d "$TARGET_DB" -F c -f "$LOCAL_DUMP_TMP"
-scp "$LOCAL_DUMP_TMP" "$STANDBY_SSH_USER@$STANDBY_HOST:$DUMP_FILE"
+ssh "$STANDBY_SSH_USER@$STANDBY_HOST" \
+  "pg_dump -h '$PRIMARY_HOST' -p '$PRIMARY_PORT' -U '$PRIMARY_DB_SUPERUSER' -d '$TARGET_DB' -F c -f '$DUMP_FILE'"
 printf "%s\n" "$DUMP_FILE" > "$MARKER_FILE"
-echo "Pre-drop dump created and copied to standby: $DUMP_FILE"
+echo "Pre-drop dump created on standby node: $DUMP_FILE"
 echo "Dump marker saved on primary: $MARKER_FILE"
 
 psql -p "$PRIMARY_PORT" -U "$PRIMARY_DB_SUPERUSER" -d "$TARGET_DB" -c "select now() as before_drop_time;"
